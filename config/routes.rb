@@ -3,11 +3,6 @@ Rails.application.routes.draw do
 
   # Authentication routes (placeholder for now)
   get "login", to: "home#login"
-  get "signup", to: "home#signup"
-  get "about", to: "home#about"
-  get "help", to: "home#help"
-  get "contact", to: "home#contact"
-  get "privacy", to: "home#privacy"
 
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 

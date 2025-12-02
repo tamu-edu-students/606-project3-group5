@@ -6,13 +6,13 @@ Feature: Role selection
   Background:
     Given I am a new user who just signed in via Google OAuth
 
-  Scenario: New user selects admin role
+  Scenario: New user selects course moderator role
     Given I am on the role selection page
-    When I select "Admin" as my role
+    When I select "Course Moderator" as my role
     And I press "Continue"
     Then I should see "Role selected successfully"
     And I should be on the dashboard page
-    And my role should be "admin"
+    And my role should be "course_moderator"
 
   Scenario: New user selects course moderator role
     Given I am on the role selection page
@@ -31,7 +31,7 @@ Feature: Role selection
     And my role should be "student"
 
   Scenario: User with existing role can access role selection to change it
-    Given I am signed in as a "admin"
+    Given I am signed in as a "course_moderator"
     When I visit the role selection page
     Then I should be on the role selection page
     And I should see "Change Your Role"
@@ -52,11 +52,11 @@ Feature: Role selection
     When I am on the dashboard page
     And I follow "Change Role"
     Then I should be on the role selection page
-    When I select "Admin" as my role
+    When I select "Course Moderator" as my role
     And I press "Continue"
     Then I should see "Role updated successfully"
     And I should be on the dashboard page
-    And my role should be "admin"
+    And my role should be "course_moderator"
 
   Scenario: User can change their role directly
     Given I am signed in as a "course_moderator"
@@ -68,8 +68,8 @@ Feature: Role selection
     Then I should see "Role updated successfully"
     And my role should be "student"
 
-  Scenario: Admin changing to student loses course creation access
-    Given I am signed in as a "admin"
+  Scenario: Course Moderator changing to student loses elevated access
+    Given I am signed in as a "course_moderator"
     When I am on the dashboard page
     And I follow "Change Role"
     Then I should be on the role selection page
@@ -77,17 +77,20 @@ Feature: Role selection
     And I press "Continue"
     Then I should see "Role updated successfully"
     And my role should be "student"
-    When I am on the dashboard page
-    Then I should not see "New Course"
 
-  Scenario: Student changing to admin gains course creation access
+  Scenario: Student changing to course moderator gains elevated access
     Given I am signed in as a "student"
     When I am on the dashboard page
     And I follow "Change Role"
     Then I should be on the role selection page
-    When I select "Admin" as my role
+    When I select "Course Moderator" as my role
     And I press "Continue"
     Then I should see "Role updated successfully"
-    And my role should be "admin"
-    When I am on the dashboard page
-    Then I should see "New Course"
+    And my role should be "course_moderator"
+
+  Scenario: Authorized admin user gets admin role automatically
+    Given I am an authorized admin user "mihirsanjay@tamu.edu"
+    When I log in via Google OAuth
+    Then I should be redirected to the dashboard
+    And my role should be set to "admin"
+    And I should not have accessed the role selection page

@@ -40,9 +40,9 @@ RSpec.describe UsersController, type: :controller do
   describe 'PATCH #update_role' do
     context 'with valid role' do
       it 'updates user role and redirects to dashboard' do
-        patch :update_role, params: { role: 'admin' }
+        patch :update_role, params: { role: 'student' }
 
-        expect(user.reload.role).to eq('admin')
+        expect(user.reload.role).to eq('student')
         expect(response).to redirect_to(dashboard_path)
         expect(flash[:notice]).to eq('Role selected successfully!')
       end
@@ -80,11 +80,35 @@ RSpec.describe UsersController, type: :controller do
       end
     end
 
+    context 'when unauthorized user tries to select admin role' do
+      it 'denies access and renders role selection with error' do
+        patch :update_role, params: { role: 'admin' }
+
+        expect(user.reload.role).to be_nil
+        expect(response).to render_template(:select_role)
+        expect(flash[:alert]).to eq('Access denied. Admin role is restricted.')
+      end
+    end
+
+    context 'when authorized user selects admin role' do
+      before do
+        allow(Rails.application.credentials).to receive(:admin_emails).and_return([user.email])
+      end
+
+      it 'allows admin role selection' do
+        patch :update_role, params: { role: 'admin' }
+
+        expect(user.reload.role).to eq('admin')
+        expect(response).to redirect_to(dashboard_path)
+        expect(flash[:notice]).to eq('Role selected successfully!')
+      end
+    end
+
     context 'when user is not logged in' do
       before { session[:user_id] = nil }
 
       it 'redirects to root path' do
-        patch :update_role, params: { role: 'admin' }
+        patch :update_role, params: { role: 'student' }
         expect(response).to redirect_to(root_path)
       end
     end

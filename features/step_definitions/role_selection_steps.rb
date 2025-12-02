@@ -50,12 +50,12 @@ end
 
 When(/^I select "([^"]*)" as my role$/) do |role_name|
   role_value = case role_name
-  when "Admin"
-    "admin"
   when "Course Moderator"
     "course_moderator"
   when "Student"
     "student"
+  else
+    raise "Invalid role selection: #{role_name}. Only Course Moderator and Student are selectable."
   end
 
   choose("role_#{role_value}")
@@ -88,7 +88,6 @@ end
 Then(/^I should be on the role selection page$/) do
   # When rendering after a failed form submission, we stay on the update_role URL
   # but the content should show the role selection page
-  expect(page).to have_content("Admin")
   expect(page).to have_content("Course Moderator")
   expect(page).to have_content("Student")
   expect(page).to have_button("Continue")
@@ -108,4 +107,64 @@ end
 
 Then(/^my role should be "([^"]*)"$/) do |expected_role|
   expect(@user.reload.role).to eq(expected_role)
+end
+
+# Authorized admin step definitions
+Given(/^I am an authorized admin user "([^"]*)"$/) do |email|
+  @user = FactoryBot.create(:user,
+    role: nil,
+    email: email,
+    netid: email.split("@").first
+  )
+
+  # Mock OAuth session for authorized admin
+  OmniAuth.config.test_mode = true
+  OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new({
+    provider: 'google_oauth2',
+    uid: @user.google_uid,
+    info: {
+      email: @user.email,
+      name: @user.full_name
+    }
+  })
+end
+
+Then(/^I should be redirected to the dashboard$/) do
+  expect(current_path).to eq(dashboard_path)
+end
+
+Then(/^my role should be set to "([^"]*)"$/) do |expected_role|
+  expect(@user.reload.role).to eq(expected_role)
+end
+
+Then(/^I should not have accessed the role selection page$/) do
+  # Check that we went directly to dashboard, not through role selection
+  expect(current_path).to eq(dashboard_path)
+end
+
+Then(/^I should not see "([^"]*)" as a role option$/) do |role_text|
+  expect(page).not_to have_content(role_text)
+end
+
+Given(/^I am an authorized admin user "([^"]*)"$/) do |email|
+  @user = FactoryBot.create(:user,
+    role: nil,
+    email: email,
+    netid: email.split("@").first
+  )
+
+  # Mock OAuth session for authorized admin
+  OmniAuth.config.test_mode = true
+  OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new({
+    provider: 'google_oauth2',
+    uid: @user.google_uid,
+    info: {
+      email: @user.email,
+      name: @user.full_name
+    }
+  })
+end
+
+Then(/^I should not have accessed the role selection page$/) do
+  expect(page.current_path).not_to eq(select_role_path)
 end

@@ -38,8 +38,8 @@ RSpec.describe ApplicationHelper, type: :helper do
         user.update!(role: 'student')
         expect(helper.can_manage_courses?(user)).to be false
 
-        user.update!(role: 'admin')
-        expect(helper.can_manage_courses?(user)).to be true
+        user.update!(role: 'course_moderator')
+        expect(helper.can_manage_courses?(user)).to be false
       end
     end
   end

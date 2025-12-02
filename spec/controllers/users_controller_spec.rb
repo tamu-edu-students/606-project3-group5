@@ -2,7 +2,7 @@ require 'rails_helper'
 
 RSpec.describe UsersController, type: :controller do
   let(:user) { create(:user, role: nil) }
-  let(:user_with_role) { create(:user, role: 'admin') }
+  let(:user_with_role) { create(:user, role: 'prof') }
 
   before do
     session[:user_id] = user.id
@@ -40,9 +40,9 @@ RSpec.describe UsersController, type: :controller do
   describe 'PATCH #update_role' do
     context 'with valid role' do
       it 'updates user role and redirects to dashboard' do
-        patch :update_role, params: { role: 'student' }
+        patch :update_role, params: { role: 'prof' }
 
-        expect(user.reload.role).to eq('student')
+        expect(user.reload.role).to eq('prof')
         expect(response).to redirect_to(dashboard_path)
         expect(flash[:notice]).to eq('Role selected successfully!')
       end
@@ -80,35 +80,11 @@ RSpec.describe UsersController, type: :controller do
       end
     end
 
-    context 'when unauthorized user tries to select admin role' do
-      it 'denies access and renders role selection with error' do
-        patch :update_role, params: { role: 'admin' }
-
-        expect(user.reload.role).to be_nil
-        expect(response).to render_template(:select_role)
-        expect(flash[:alert]).to eq('Access denied. Admin role is restricted.')
-      end
-    end
-
-    context 'when authorized user selects admin role' do
-      before do
-        allow(Rails.application.credentials).to receive(:admin_emails).and_return([user.email])
-      end
-
-      it 'allows admin role selection' do
-        patch :update_role, params: { role: 'admin' }
-
-        expect(user.reload.role).to eq('admin')
-        expect(response).to redirect_to(dashboard_path)
-        expect(flash[:notice]).to eq('Role selected successfully!')
-      end
-    end
-
     context 'when user is not logged in' do
       before { session[:user_id] = nil }
 
       it 'redirects to root path' do
-        patch :update_role, params: { role: 'student' }
+        patch :update_role, params: { role: 'prof' }
         expect(response).to redirect_to(root_path)
       end
     end

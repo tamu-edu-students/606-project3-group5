@@ -8,8 +8,8 @@ RSpec.describe CoursesController, type: :controller do
   end
 
   describe 'authorization based on role' do
-    context 'when user is an admin' do
-      before { user.update!(role: 'admin') }
+    context 'when user is a professor' do
+      before { user.update!(role: 'prof') }
 
       it 'allows access to new course action' do
         get :new
@@ -38,11 +38,11 @@ RSpec.describe CoursesController, type: :controller do
       end
     end
 
-    context 'when admin changes role to student' do
-      before { user.update!(role: 'admin') }
+    context 'when professor changes role to student' do
+      before { user.update!(role: 'prof') }
 
       it 'loses course creation access after role change' do
-        # Verify admin can access
+        # Verify prof can access
         get :new
         expect(response).to be_successful
 
@@ -56,7 +56,7 @@ RSpec.describe CoursesController, type: :controller do
       end
     end
 
-    context 'when student changes role to admin' do
+    context 'when student changes role to professor' do
       before { user.update!(role: 'student') }
 
       it 'gains course creation access after role change' do
@@ -65,10 +65,10 @@ RSpec.describe CoursesController, type: :controller do
         expect(response).to redirect_to(dashboard_path)
         expect(flash[:alert]).to eq('Access Denied')
 
-        # Change role to admin
-        user.update!(role: 'admin')
+        # Change role to prof
+        user.update!(role: 'prof')
 
-        # Verify admin can access
+        # Verify prof can access
         get :new
         expect(response).to be_successful
       end

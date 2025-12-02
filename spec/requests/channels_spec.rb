@@ -35,7 +35,7 @@ RSpec.describe 'Channels', type: :request do
     let!(:course) { Course.create!(name: 'CS103', crn: '10303', description: 'Algorithms', created_by: nil) }
 
     it 'creates a channel and redirects back to course' do
-      login_as(create(:user, role: 'professor'))
+      login_as(create(:user, role: 'admin'))
       expect {
         post "/courses/#{course.id}/channels", params: { channel: { name: 'Projects', description: 'Project discussions' } }
       }.to change { Channel.where(course_id: course.id).count }.by(1)
@@ -49,7 +49,7 @@ RSpec.describe 'Channels', type: :request do
     let!(:channel) { Channel.create!(name: 'Labs', description: 'Lab discussions', course_id: course.id) }
 
     it 'updates the channel and redirects' do
-      login_as(create(:user, role: 'professor'))
+      login_as(create(:user, role: 'admin'))
       patch "/courses/#{course.id}/channels/#{channel.id}", params: { channel: { description: 'Updated lab info' } }
 
       expect(response).to redirect_to(course_path(course))
@@ -62,7 +62,7 @@ RSpec.describe 'Channels', type: :request do
     let!(:channel) { Channel.create!(name: 'Q&A', description: 'Questions and answers', course_id: course.id) }
 
     it 'deletes the channel and redirects' do
-      login_as(create(:user, role: 'professor'))
+      login_as(create(:user, role: 'admin'))
       expect {
         delete "/courses/#{course.id}/channels/#{channel.id}"
       }.to change { Channel.where(course_id: course.id).count }.by(-1)

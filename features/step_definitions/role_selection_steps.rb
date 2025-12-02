@@ -49,22 +49,20 @@ Given(/^I am signed in as a "([^"]*)"$/) do |role|
 end
 
 When(/^I select "([^"]*)" as my role$/) do |role_name|
-  # If the role select exists (first-time selection), choose it; otherwise, it's read-only on edit.
-  if page.has_select?('Role', wait: 0)
-    select(role_name, from: 'Role')
-  else
-    # No-op: on Edit Profile, role is static and cannot be changed.
+  role_value = case role_name
+  when "Admin"
+    "admin"
+  when "Course Moderator"
+    "course_moderator"
+  when "Student"
+    "student"
   end
+
+  choose("role_#{role_value}")
 end
 
 When(/^I press "([^"]*)"$/) do |button_text|
-  if page.has_button?(button_text)
-    click_button(button_text)
-  elsif button_text == 'Delete Course' && page.has_button?('Delete')
-    click_button('Delete')
-  else
-    find('a,button', text: button_text, match: :first).click
-  end
+  click_button(button_text)
 end
 
 When(/^I press "([^"]*)" without selecting a role$/) do |button_text|
@@ -90,15 +88,10 @@ end
 Then(/^I should be on the role selection page$/) do
   # When rendering after a failed form submission, we stay on the update_role URL
   # but the content should show the role selection page
-  expect(page).to have_content("Professor")
-  expect(page).to have_content("Teaching Assistant")
+  expect(page).to have_content("Admin")
+  expect(page).to have_content("Course Moderator")
   expect(page).to have_content("Student")
-  # Accept either the dedicated select-role submit or the profile save
-  if page.has_button?("Continue") || page.has_button?("Continue", disabled: true)
-    # ok
-  else
-    expect(page).to have_button("Save Profile")
-  end
+  expect(page).to have_button("Continue")
 end
 
 Then(/^I should be redirected to the dashboard page$/) do
@@ -111,10 +104,6 @@ end
 
 When(/^I visit the change role page$/) do
   visit select_role_path
-end
-
-When(/^I visit the profile edit page$/) do
-  visit edit_profile_path
 end
 
 Then(/^my role should be "([^"]*)"$/) do |expected_role|

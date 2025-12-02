@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe "Posts", type: :request do
   let(:user) { create(:user) }
   let(:other_user) { create(:user) }
-  let(:professor_user) { create(:user, role: 'professor') }
+  let(:professor_user) { create(:user, role: 'admin') }
   let(:course) { create(:course, creator: user) }
   let(:channel) { create(:channel, course: course) }
   let(:post_record) { create(:post, channel: channel, user: user) }
@@ -125,24 +125,24 @@ RSpec.describe "Posts", type: :request do
       end
     end
 
-    context "when user is a professor" do
+    context "when user is an admin" do
       before { login_as(professor_user) }
 
-      it "allows professor to update any post" do
-        patch post_path(post_record), params: { post: { title: "Professor Updated" } }
+      it "allows admin to update any post" do
+        patch post_path(post_record), params: { post: { title: "Admin Updated" } }
         post_record.reload
-        expect(post_record.title).to eq("Professor Updated")
+        expect(post_record.title).to eq("Admin Updated")
       end
     end
 
-    context "when user is a TA" do
-      let(:ta_user) { create(:user, role: 'ta') }
+    context "when user is a course moderator" do
+      let(:ta_user) { create(:user, role: 'course_moderator') }
       before { login_as(ta_user) }
 
-      it "allows TA to update any post" do
-        patch post_path(post_record), params: { post: { title: "TA Updated" } }
+      it "allows course moderator to update any post" do
+        patch post_path(post_record), params: { post: { title: "Moderator Updated" } }
         post_record.reload
-        expect(post_record.title).to eq("TA Updated")
+        expect(post_record.title).to eq("Moderator Updated")
       end
     end
   end
@@ -176,10 +176,10 @@ RSpec.describe "Posts", type: :request do
       end
     end
 
-    context "when user is a professor" do
+    context "when user is an admin" do
       before { login_as(professor_user) }
 
-      it "allows professor to delete any post" do
+      it "allows admin to delete any post" do
         post_to_delete = create(:post, channel: channel, user: user)
         expect {
           delete post_path(post_to_delete)
@@ -187,11 +187,11 @@ RSpec.describe "Posts", type: :request do
       end
     end
 
-    context "when user is a TA" do
-      let(:ta_user) { create(:user, role: 'ta') }
+    context "when user is a course moderator" do
+      let(:ta_user) { create(:user, role: 'course_moderator') }
       before { login_as(ta_user) }
 
-      it "allows TA to delete any post" do
+      it "allows course moderator to delete any post" do
         post_to_delete = create(:post, channel: channel, user: user)
         expect {
           delete post_path(post_to_delete)

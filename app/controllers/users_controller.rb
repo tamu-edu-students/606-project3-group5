@@ -5,52 +5,55 @@ class UsersController < ApplicationController
   def select_role
     @user = current_user
     
-    # If user is already an admin, redirect to dashboard
-    if @user.role == 'admin'
-      redirect_to dashboard_path, notice: 'You already have admin access.'
-      return
-    end
-    
-    # If user is authorized for admin but doesn't have role yet, assign it
-    if @user.authorized_admin? && @user.role.blank?
+    # If user is authorized for admin but doesn't have role yet, assign it automatically
+    if User.auto_assign_admin? && @user.authorized_admin? && @user.role.blank?
       @user.update!(role: 'admin')
       redirect_to dashboard_path, notice: 'Admin access granted automatically.'
       return
     end
+
+    # Prevent role changes after the first selection
+    if @user.role.present?
+      redirect_to dashboard_path, alert: 'You have already selected a role.'
+      return
+    end
+
+    render 'profiles/select_role'
   end
 
   def update_role
     @user = current_user
+    role_param = params[:role] || params.dig(:user, :role)
 
-    if valid_role?(params[:role])
-      was_role_change = @user.role.present?
-      @user.update!(role: params[:role])
-      message = was_role_change ? "Role updated successfully!" : "Role selected successfully!"
-      redirect_to dashboard_path, notice: message
-    else
-      flash.now[:alert] = "Please select a valid role."
-      render :select_role
+    # Disallow updates once a role is set
+    if @user.role.present?
+      redirect_to dashboard_path, alert: 'You have already selected a role.'
+      return
     end
+
+    unless valid_role?(role_param)
+      flash.now[:alert] = "Please select a valid role."
+      @user.assign_attributes(role: role_param)
+      render 'profiles/select_role', status: :unprocessable_entity
+      return
+    end
+
+    @user.update!(role: role_param)
+    redirect_to dashboard_path, notice: "Role selected successfully!"
   end
 
   private
 
   def valid_role?(role)
-    return false unless %w[admin course_moderator student].include?(role)
-    
-    # Only allow admin role for authorized users
-    if role == 'admin'
-      return current_user.authorized_admin?
-    end
-    
-    true
+    # Admin role cannot be manually selected - it's auto-assigned based on email
+    %w[course_moderator student].include?(role)
   end
 
   def require_role_selection
     return unless current_user&.role.blank?
     
     # If user is authorized admin, assign role automatically
-    if current_user.authorized_admin?
+    if User.auto_assign_admin? && current_user.authorized_admin?
       current_user.update!(role: 'admin')
       return
     end

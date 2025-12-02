@@ -1,4 +1,4 @@
-<%= form_with model: @user, url: local_assigns[:from_select_role] ? select_role_path : profile_path, method: :patch, local: true, class: "course-form" do |f| %>
+<%= form_with model: @user, url: local_assigns[:from_select_role] ? update_role_path : profile_path, method: :patch, local: true, class: "course-form" do |f| %>
   <% if @user.errors.any? %>
     <div class="alert alert-danger">
       <strong><%= pluralize(@user.errors.count, "error") %> prevented saving:</strong>
@@ -33,19 +33,21 @@
       <div class="form-group">
         <%= f.label :role, "Role", class: "form-label" %>
         <% if local_assigns[:from_select_role] %>
-          <%= f.select :role,
-              options_for_select([
-                ["Student", "student"],
-                ["Teaching Assistant", "ta"],
-                ["Professor", "professor"]
-              ], @user.role),
-              { include_blank: "Select your role" },
-              class: "form-input" %>
+          <div class="role-options">
+            <div class="role-option">
+              <%= f.radio_button :role, "student", id: "role_student", class: "role-radio" %>
+              <%= f.label :role_student, "Student", class: "role-label" %>
+            </div>
+            <div class="role-option">
+              <%= f.radio_button :role, "course_moderator", id: "role_course_moderator", class: "role-radio" %>
+              <%= f.label :role_course_moderator, "Course Moderator", class: "role-label" %>
+            </div>
+          </div>
         <% else %>
           <% role_label = case @user.role
             when 'student' then 'Student'
-            when 'ta' then 'Teaching Assistant'
-            when 'professor' then 'Professor'
+            when 'course_moderator' then 'Course Moderator'
+            when 'admin' then 'Admin'
             else 'Not set'
           end %>
           <div class="form-static"><%= role_label %></div>

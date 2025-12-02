@@ -28,6 +28,9 @@
   <body>
     <%# Global header for authenticated sections %>
     <%= render 'shared/header' if defined?(current_user) && current_user.present? %>
+    <% flash.each do |type, message| %>
+      <div class="flash-message <%= "flash-#{type}" %>"><%= message %></div>
+    <% end %>
     <%= yield %>
   </body>
 </html>

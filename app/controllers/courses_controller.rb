@@ -8,6 +8,7 @@ class CoursesController < ApplicationController
   end
 
   def show
+    @channels = @course.channels.page(params[:page]).per(10)
   end
 
   def new

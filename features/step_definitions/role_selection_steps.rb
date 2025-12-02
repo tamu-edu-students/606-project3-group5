@@ -50,15 +50,18 @@ end
 
 When(/^I select "([^"]*)" as my role$/) do |role_name|
   role_value = case role_name
-  when "Professor"
-    "prof"
-  when "Teaching Assistant"
-    "ta"
+  when "Course Moderator"
+    "course_moderator"
   when "Student"
     "student"
+  else
+    raise "Unsupported role option: #{role_name}"
   end
 
   choose("role_#{role_value}")
+
+  # Track target role for post-submission assertions
+  @pending_role_selection = role_value
 end
 
 When(/^I press "([^"]*)"$/) do |button_text|
@@ -71,6 +74,21 @@ end
 
 When(/^I visit the role selection page$/) do
   visit select_role_path
+end
+
+When(/^I submit "([^"]*)" as my role directly$/) do |role_name|
+  role_value = case role_name
+  when "Administrator"
+    "admin"
+  when "Course Moderator"
+    "course_moderator"
+  when "Student"
+    "student"
+  else
+    role_name.downcase
+  end
+
+  page.driver.submit :patch, update_role_path, { role: role_value }
 end
 
 When(/^I try to visit the dashboard page directly$/) do
@@ -88,8 +106,7 @@ end
 Then(/^I should be on the role selection page$/) do
   # When rendering after a failed form submission, we stay on the update_role URL
   # but the content should show the role selection page
-  expect(page).to have_content("Professor")
-  expect(page).to have_content("Teaching Assistant")
+  expect(page).to have_content("Course Moderator")
   expect(page).to have_content("Student")
   expect(page).to have_button("Continue")
 end

@@ -19,6 +19,8 @@ RSpec.describe "Sessions", type: :request do
     end
 
     context 'with valid @tamu.edu email' do
+      let(:config_path) { Rails.root.join('config', 'admin_emails.yml') }
+
       it 'creates a new user and redirects to role selection' do
         expect {
           get '/auth/google_oauth2/callback'
@@ -26,6 +28,78 @@ RSpec.describe "Sessions", type: :request do
 
         expect(response).to redirect_to(select_role_path)
         expect(flash[:notice]).to include('Welcome! Please select your role to continue.')
+      end
+
+      context 'when email is listed as an authorized admin' do
+        let(:admin_email) { auth_hash.info.email }
+
+        before do
+          User.instance_variable_set(:@admin_emails, nil)
+
+          allow(File).to receive(:exist?).and_wrap_original do |method, *args|
+            args.first == config_path ? true : method.call(*args)
+          end
+
+          allow(YAML).to receive(:load_file).and_wrap_original do |method, path|
+            path == config_path ? { Rails.env => [admin_email] } : method.call(path)
+          end
+        end
+
+        it 'auto assigns admin role to new user and redirects to dashboard' do
+          expect {
+            get '/auth/google_oauth2/callback'
+          }.to change(User, :count).by(1)
+
+          user = User.find_by(email: admin_email)
+          expect(user).to be_present
+          expect(user.role).to eq('admin')
+          expect(response).to redirect_to(dashboard_path)
+          expect(flash[:notice]).to eq('Successfully signed in!')
+        end
+
+        it 'keeps existing admin role and redirects to dashboard' do
+          existing = create(:user,
+            email: admin_email,
+            provider: 'google_oauth2',
+            google_uid: auth_hash.uid,
+            role: 'admin'
+          )
+
+          expect {
+            get '/auth/google_oauth2/callback'
+          }.not_to change(User, :count)
+
+          expect(existing.reload.role).to eq('admin')
+          expect(response).to redirect_to(dashboard_path)
+          expect(flash[:notice]).to eq('Successfully signed in!')
+        end
+      end
+
+      context 'when auto admin assignment is disabled' do
+        let(:admin_email) { auth_hash.info.email }
+
+        before do
+          User.instance_variable_set(:@admin_emails, nil)
+          allow(User).to receive(:auto_assign_admin?).and_return(false)
+
+          allow(File).to receive(:exist?).and_wrap_original do |method, *args|
+            args.first == config_path ? true : method.call(*args)
+          end
+
+          allow(YAML).to receive(:load_file).and_wrap_original do |method, path|
+            path == config_path ? { Rails.env => [admin_email] } : method.call(path)
+          end
+        end
+
+        it 'keeps role unset and redirects to role selection' do
+          get '/auth/google_oauth2/callback'
+
+          user = User.find_by(email: admin_email)
+          expect(user).to be_present
+          expect(user.role).to be_nil
+          expect(response).to redirect_to(select_role_path)
+          expect(flash[:notice]).to include('Please select your role')
+        end
       end
 
       it 'signs in existing user with role and redirects to dashboard' do

@@ -98,10 +98,10 @@ class PostsController < ApplicationController
   end
 
   def can_edit_post?(post)
-    current_user.id == post.user_id || current_user.role == "professor" || current_user.role == "ta"
+    current_user.id == post.user_id || current_user.role == "admin" || current_user.role == "course_moderator"
   end
 
   def can_delete_post?(post)
-    current_user.id == post.user_id || current_user.role == "professor" || current_user.role == "ta"
+    current_user.id == post.user_id || current_user.role == "admin" || current_user.role == "course_moderator"
   end
 end
